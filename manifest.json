@@ -1,0 +1,12 @@
+
+{
+  "name": "My Fitness Library",
+  "short_name": "Fitness Library",
+  "description": "Your personal workout video library.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101010",
+  "theme_color": "#d4af37",
+  "orientation": "portrait"
+}
