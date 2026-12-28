@@ -8,5 +8,14 @@
   "display": "standalone",
   "background_color": "#101010",
   "theme_color": "#d4af37",
-  "orientation": "portrait"
+  "orientation": "portrait",
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }
