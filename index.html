@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101010">
+<title>My Fitness Library</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:#f5f5f5;font-family:Arial,sans-serif}
+header{padding:28px 20px 18px;border-bottom:1px solid #292929}
+h1{font-size:24px;letter-spacing:1px;margin:0}
+header p,.muted{color:#999;font-size:13px}
+main{max-width:750px;margin:auto;padding:20px}
+h2{font-size:19px;margin-top:28px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:#202020;border:1px solid #303030;border-radius:13px;padding:17px;cursor:pointer}
+.card:hover{border-color:#d8a34c}
+.card strong{display:block;margin-bottom:7px}
+.card small{color:#aaa}
+button{background:#d8a34c;color:#151515;border:0;border-radius:9px;padding:12px 16px;font-weight:bold;cursor:pointer}
+.secondary{background:#292929;color:#fff}
+input,select,textarea{width:100%;padding:13px;background:#202020;border:1px solid #393939;border-radius:9px;color:white;margin:7px 0 14px;font-size:15px}
+label{font-size:13px;color:#bbb}
+.workout{background:#202020;padding:15px;border-radius:12px;margin:12px 0;border:1px solid #303030}
+.workout a{color:#e5b35e;word-break:break-all}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{padding:9px 12px}
+.hidden{display:none}
+#back{margin:15px 0}
+.empty{color:#888;padding:20px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+<h1>MY FITNESS LIBRARY</h1>
+<p>YOUR PERSONAL WORKOUT COLLECTION</p>
+</header>
+<main>
+<section id="home">
+<button onclick="showAdd()">+ ADD WORKOUT</button>
+<h2>Muscle Groups</h2>
+<div id="categories" class="grid"></div>
+<h2>Recently Saved</h2>
+<div id="recent"></div>
+</section>
+
+<section id="library" class="hidden">
+<button class="secondary" id="back" onclick="goHome()">← BACK</button>
+<h2 id="categoryTitle"></h2>
+<input id="search" placeholder="Search exercises..." oninput="renderLibrary()">
+<div id="workouts"></div>
+</section>
+
+<section id="add" class="hidden">
+<button class="secondary" onclick="goHome()">← BACK</button>
+<h2>Add a workout</h2>
+<form id="workoutForm">
+<label>Exercise name</label>
+<input id="name" required placeholder="e.g. Incline Dumbbell Press">
+<label>Video URL</label>
+<input id="url" type="url" required placeholder="Paste Pinterest, TikTok or YouTube link">
+<label>Muscle group</label>
+<select id="muscle" required></select>
+<label>Secondary muscles</label>
+<input id="secondary" placeholder="e.g. Triceps, front deltoids">
+<label>Personal notes</label>
+<textarea id="notes" placeholder="Your notes about this exercise"></textarea>
+<button type="submit">SAVE WORKOUT</button>
+</form>
+</section>
+</main>
+<script>
+const groups={
+"Chest":["Upper Chest","Middle Chest","Lower Chest"],
+"Back":["Lats","Traps","Rhomboids","Lower Back"],
+"Shoulders":["Front Delts","Lateral Delts","Rear Delts"],
+"Arms":["Biceps","Triceps","Forearms"],
+"Legs":["Quadriceps","Hamstrings","Glutes","Calves"],
+"Core":["Upper Abs","Lower Abs","Obliques"]
+};
+let saved=[];
+try{saved=JSON.parse(localStorage.getItem("fitnessWorkouts")||"[]")}catch(e){saved=[]}
+let selected="";
+const allGroups=Object.values(groups).flat();
+const categories=document.getElementById("categories");
+const muscle=document.getElementById("muscle");
+Object.entries(groups).forEach(([group,items])=>{
+let card=document.createElement("div");
+card.className="card";
+card.innerHTML=`<strong>${group}</strong><small>${items.length} categories</small>`;
+card.onclick=()=>openGroup(group);
+categories.appendChild(card);
+});
+allGroups.forEach(g=>muscle.add(new Option(g,g)));
+function persist(){localStorage.setItem("fitnessWorkouts",JSON.stringify(saved))}
+function show(id){
+["home","library","add"].forEach(x=>document.getElementById(x).classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+}
+function showAdd(){show("add")}
+function goHome(){show("home");renderRecent()}
+function openGroup(group){
+selected=group;
+document.getElementById("categoryTitle").textContent=group+" WORKOUTS";
+document.getElementById("search").value="";
+show("library");
+renderLibrary();
+}
+function renderLibrary(){
+let term=document.getElementById("search").value.toLowerCase();
+let list=saved.filter(w=>(groups[selected]||[]).includes(w.muscle));
+list=list.filter(w=>(w.name+" "+w.muscle+" "+w.secondary).toLowerCase().includes(term));
+let target=document.getElementById("workouts");
+target.innerHTML="";
+if(!list.length){target.innerHTML='<div class="empty">No workouts saved here yet.</div>';return}
+list.forEach(w=>{
+let div=document.createElement("div");
+div.className="workout";
+let name=document.createElement("strong");name.textContent=w.name;
+let detail=document.createElement("p");detail.className="muted";detail.textContent=w.muscle+" · "+w.secondary;
+let link=document.createElement("a");link.href=w.url;link.target="_blank";link.rel="noopener";link.textContent="Open original video ↗";
+div.append(name,detail,link);
+if(w.notes){let note=document.createElement("p");note.textContent=w.notes;div.append(note)}
+let actions=document.createElement("div");actions.className="actions";
+let edit=document.createElement("button");edit.className="secondary";edit.textContent="Edit";
+edit.onclick=()=>editWorkout(w.id);
+let del=document.createElement("button");del.className="secondary";del.textContent="Delete";
+del.onclick=()=>deleteWorkout(w.id);
+actions.append(edit,del);div.append(actions);target.append(div);
+});
+}
+document.getElementById("workoutForm").onsubmit=e=>{
+e.preventDefault();
+let workout={id:Date.now(),name:document.getElementById("name").value.trim(),url:document.getElementById("url").value.trim(),muscle:muscle.value,secondary:document.getElementById("secondary").value.trim(),notes:document.getElementById("notes").value.trim(),date:new Date().toISOString()};
+saved.push(workout);persist();e.target.reset();goHome();alert("Workout saved!");
+};
+function deleteWorkout(id){
+if(confirm("Delete this workout?")){saved=saved.filter(w=>w.id!==id);persist();renderLibrary();renderRecent()}
+}
+function editWorkout(id){
+let w=saved.find(x=>x.id===id);if(!w)return;
+let name=prompt("Exercise name:",w.name);if(name===null)return;
+let url=prompt("Video URL:",w.url);if(url===null)return;
+let note=prompt("Personal notes:",w.notes);if(note===null)return;
+w.name=name.trim();w.url=url.trim();w.notes=note.trim();persist();renderLibrary();renderRecent();
+}
+function renderRecent(){
+let target=document.getElementById("recent");target.innerHTML="";
+let list=[...saved].reverse().slice(0,5);
+if(!list.length){target.innerHTML='<div class="empty">Your saved workouts will appear here.</div>';return}
+list.forEach(w=>{
+let div=document.createElement("div");div.className="workout";
+let name=document.createElement("strong");name.textContent=w.name;
+let info=document.createElement("p");info.className="muted";info.textContent=w.muscle;
+div.append(name,info);target.append(div);
+});
+}
+renderRecent();
+</script>
+</body>
+</html>
