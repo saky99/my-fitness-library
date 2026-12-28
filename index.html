@@ -160,6 +160,34 @@ div.append(name,info);target.append(div);
 });
 }
 renderRecent();
+  
+// Receive a workout shared from another app
+const sharedParams = new URLSearchParams(window.location.search);
+
+const sharedTitle = (sharedParams.get("title") || "").trim();
+const sharedText = (sharedParams.get("text") || "").trim();
+const sharedUrlParam = (sharedParams.get("url") || "").trim();
+
+const sharedContent = [sharedUrlParam, sharedText].join(" ");
+const urlMatch = sharedContent.match(/https?:\/\/[^\s]+/i);
+
+if (urlMatch) {
+  const sharedUrl = urlMatch[0].replace(/[),.!?;]+$/, "");
+
+  document.getElementById("name").value =
+    sharedTitle || "Shared workout video";
+
+  document.getElementById("url").value = sharedUrl;
+
+  document.getElementById("notes").value =
+    sharedText.replace(sharedUrl, "").trim();
+
+  show("add");
+
+  // Prevent the shared link from being processed again on refresh
+  window.history.replaceState({}, document.title, window.location.pathname);
+}
+
 </script>
   <script>
   if ("serviceWorker" in navigator) {
